@@ -51,6 +51,7 @@ export default function CatalogsPage({ currentUser, loadingUser, error, onLogout
   // Search state
   const [searchQuery, setSearchQuery] = useState('')
   const [searchMode, setSearchMode] = useState('exact')
+  const [searchBy, setSearchBy] = useState('code')
   const [searchResults, setSearchResults] = useState([])
   const [exporting, setExporting] = useState(false)
 
@@ -230,7 +231,7 @@ export default function CatalogsPage({ currentUser, loadingUser, error, onLogout
     setLocalError('')
     setLoading(true)
     try {
-      const payload = await searchCode({ q: searchQuery, mode: searchMode, limit: 200 })
+      const payload = await searchCode({ q: searchQuery, mode: searchMode, searchBy, limit: 200 })
       setSearchResults(payload.results || [])
     } catch (err) {
       setLocalError(err.message)
@@ -243,7 +244,7 @@ export default function CatalogsPage({ currentUser, loadingUser, error, onLogout
     setExporting(true)
     setLocalError('')
     try {
-      await exportSearchToExcel({ q: searchQuery, mode: searchMode, limit: 1000 })
+      await exportSearchToExcel({ q: searchQuery, mode: searchMode, searchBy, limit: 1000 })
     } catch (err) {
       setLocalError(err.message)
     } finally {
@@ -252,7 +253,7 @@ export default function CatalogsPage({ currentUser, loadingUser, error, onLogout
   }
 
   return (
-    <div style={{ maxWidth: 1200, margin: '28px auto', padding: '0 16px', textAlign: 'left' }}>
+    <div style={{ maxWidth: 1400, margin: '28px auto', padding: '0 16px', textAlign: 'left' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
         <div>
           <h1 style={{ margin: 0 }}>Catálogos</h1>
@@ -382,16 +383,28 @@ export default function CatalogsPage({ currentUser, loadingUser, error, onLogout
                   style={{
                     display: 'grid',
                     gap: 10,
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
                     alignItems: 'end',
                   }}
                 >
+                  <label>
+                    Buscar por
+                    <select
+                      value={searchBy}
+                      onChange={(e) => setSearchBy(e.target.value)}
+                      style={{ width: '100%', padding: 10, marginTop: 6, borderRadius: 10, border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+                    >
+                      <option value="code">Código</option>
+                      <option value="description">Descripción</option>
+                    </select>
+                  </label>
+
                   <label>
                     Modo
                     <select
                       value={searchMode}
                       onChange={(e) => setSearchMode(e.target.value)}
-                      style={{ width: '100%', padding: 10, marginTop: 6, borderRadius: 10, border: '1px solid #cbd5e1' }}
+                      style={{ width: '100%', padding: 10, marginTop: 6, borderRadius: 10, border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
                     >
                       <option value="exact">Exacta</option>
                       <option value="contains">Contiene</option>
@@ -399,28 +412,28 @@ export default function CatalogsPage({ currentUser, loadingUser, error, onLogout
                   </label>
 
                   <label>
-                    Código
+                    {searchBy === 'code' ? 'Código' : 'Descripción'}
                     <input
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Ej: ABC123"
-                      style={{ width: '100%', padding: 10, marginTop: 6, borderRadius: 10, border: '1px solid #cbd5e1' }}
+                      placeholder={searchBy === 'code' ? 'Ej: ABC123' : 'Ej: tornillo, cruceta, ...'}
+                      style={{ width: '100%', padding: 10, marginTop: 6, borderRadius: 10, border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
                     />
                   </label>
+                </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                    <ActionButton type="submit" variant="primary" disabled={loading || exporting || !searchQuery.trim()} style={{ minWidth: 140 }}>
-                      {loading ? 'Buscando...' : 'Buscar'}
-                    </ActionButton>
-                    <ActionButton
-                      type="button"
-                      disabled={loading || exporting || !searchQuery.trim()}
-                      style={{ minWidth: 140 }}
-                      onClick={onExport}
-                    >
-                      {exporting ? 'Exportando...' : 'Exportar Excel'}
-                    </ActionButton>
-                  </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 10 }}>
+                  <ActionButton type="submit" variant="primary" disabled={loading || exporting || !searchQuery.trim()} style={{ minWidth: 140 }}>
+                    {loading ? 'Buscando...' : 'Buscar'}
+                  </ActionButton>
+                  <ActionButton
+                    type="button"
+                    disabled={loading || exporting || !searchQuery.trim()}
+                    style={{ minWidth: 140 }}
+                    onClick={onExport}
+                  >
+                    {exporting ? 'Exportando...' : 'Exportar Excel'}
+                  </ActionButton>
                 </div>
               </form>
             </section>
@@ -435,8 +448,8 @@ export default function CatalogsPage({ currentUser, loadingUser, error, onLogout
                   <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
                     <thead>
                       <tr>
-                        <th style={{ width: 140, textAlign: 'left', fontSize: 12, paddingBottom: 8, color: '#475569' }}>Código</th>
-                        <th style={{ width: 360, textAlign: 'left', fontSize: 12, paddingBottom: 8, color: '#475569' }}>Descripción</th>
+                        <th style={{ width: 120, textAlign: 'left', fontSize: 12, paddingBottom: 8, color: '#475569' }}>Código</th>
+                        <th style={{ width: 480, textAlign: 'left', fontSize: 12, paddingBottom: 8, color: '#475569' }}>Descripción</th>
                         <th style={{ width: 140, textAlign: 'left', fontSize: 12, paddingBottom: 8, color: '#475569' }}>Precio</th>
                         <th style={{ width: 220, textAlign: 'left', fontSize: 12, paddingBottom: 8, color: '#475569' }}>Catálogo</th>
                         <th style={{ width: 120, textAlign: 'left', fontSize: 12, paddingBottom: 8, color: '#475569' }}>Hoja/Fila</th>

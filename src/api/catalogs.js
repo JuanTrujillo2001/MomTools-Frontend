@@ -55,22 +55,24 @@ export async function deleteSheetConfig(catalogId, sheetConfigId) {
   })
 }
 
-export async function searchCode({ q, mode = 'exact', limit = 200 } = {}) {
+export async function searchCode({ q, mode = 'exact', searchBy = 'code', limit = 200 } = {}) {
   const params = new URLSearchParams({
     q: q || '',
     mode: mode || 'exact',
+    search_by: searchBy || 'code',
     limit: String(limit || 200),
   })
   return apiFetch(`/search?${params.toString()}`)
 }
 
-export async function exportSearchToExcel({ q, mode = 'exact', limit = 1000 } = {}) {
+export async function exportSearchToExcel({ q, mode = 'exact', searchBy = 'code', limit = 1000 } = {}) {
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000'
   const token = localStorage.getItem('token')
   
   const params = new URLSearchParams({
     q: q || '',
     mode: mode || 'exact',
+    search_by: searchBy || 'code',
     limit: String(limit || 1000),
   })
 
