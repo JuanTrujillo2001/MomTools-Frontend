@@ -61,16 +61,16 @@ export async function createSheetConfig(catalogId, sheetConfig) {
   })
 }
 
-export async function updateSheetConfig(catalogId, sheetConfigId, sheetConfig) {
-  return apiFetch(`/catalogs/${catalogId}/sheet_configs/${sheetConfigId}`, {
-    method: 'PATCH',
-    body: JSON.stringify({ sheet_config: sheetConfig }),
-  })
-}
-
 export async function deleteSheetConfig(catalogId, sheetConfigId) {
   return apiFetch(`/catalogs/${catalogId}/sheet_configs/${sheetConfigId}`, {
     method: 'DELETE',
+  })
+}
+
+export async function bulkUpdateSheetConfigs(catalogId, sheetConfigs) {
+  return apiFetch(`/catalogs/${catalogId}/sheet_configs/bulk_update`, {
+    method: 'PATCH',
+    body: JSON.stringify({ sheet_configs: sheetConfigs }),
   })
 }
 

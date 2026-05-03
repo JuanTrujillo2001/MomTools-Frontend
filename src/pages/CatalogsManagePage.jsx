@@ -39,15 +39,15 @@ export default function CatalogsManagePage({ error }) {
     setBrandColumns,
     showAddConfigForm,
     setShowAddConfigForm,
-    editingSheetConfigIds,
+    isEditingAllSheetConfigs,
     getSheetConfigRefs,
-    startEditSheetConfig,
-    cancelEditSheetConfig,
+    startEditAllSheetConfigs,
+    cancelEditAllSheetConfigs,
     onDeleteCatalog,
     onUpdateCatalogSupplier,
     onCreateSheetConfig,
-    onUpdateSheetConfig,
     onDeleteSheetConfig,
+    onBulkSaveSheetConfigs,
     parseColumns,
     refreshCatalogs,
     openConfigModal,
@@ -132,11 +132,11 @@ export default function CatalogsManagePage({ error }) {
         setBrandColumns={setBrandColumns}
         onCreateSheetConfig={onCreateSheetConfig}
         sheetConfigs={sheetConfigs}
-        editingSheetConfigIds={editingSheetConfigIds}
+        isEditingAllSheetConfigs={isEditingAllSheetConfigs}
         getSheetConfigRefs={getSheetConfigRefs}
-        startEditSheetConfig={startEditSheetConfig}
-        cancelEditSheetConfig={cancelEditSheetConfig}
-        onUpdateSheetConfig={onUpdateSheetConfig}
+        startEditAllSheetConfigs={startEditAllSheetConfigs}
+        cancelEditAllSheetConfigs={cancelEditAllSheetConfigs}
+        onBulkSaveSheetConfigs={onBulkSaveSheetConfigs}
         onDeleteSheetConfig={onDeleteSheetConfig}
         parseColumns={parseColumns}
       />

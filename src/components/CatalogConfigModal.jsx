@@ -24,11 +24,11 @@ export default function CatalogConfigModal({
   setBrandColumns,
   onCreateSheetConfig,
   sheetConfigs,
-  editingSheetConfigIds,
+  isEditingAllSheetConfigs,
   getSheetConfigRefs,
-  startEditSheetConfig,
-  cancelEditSheetConfig,
-  onUpdateSheetConfig,
+  startEditAllSheetConfigs,
+  cancelEditAllSheetConfigs,
+  onBulkSaveSheetConfigs,
   onDeleteSheetConfig,
   parseColumns,
 }) {
@@ -85,9 +85,32 @@ export default function CatalogConfigModal({
             </LabeledSelect>
 
             <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end' }}>
-              <ActionButton disabled={loading || !selectedCatalogId} onClick={() => setShowAddConfigForm((v) => !v)}>
-                + Agregar config
-              </ActionButton>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                <ActionButton
+                  disabled={loading || !selectedCatalogId || isEditingAllSheetConfigs}
+                  onClick={() => setShowAddConfigForm((v) => !v)}
+                >
+                  + Agregar config
+                </ActionButton>
+
+                {isEditingAllSheetConfigs ? (
+                  <>
+                    <ActionButton disabled={loading} onClick={() => cancelEditAllSheetConfigs()}>
+                      Cancelar
+                    </ActionButton>
+                    <ActionButton variant="primary" disabled={loading} onClick={() => onBulkSaveSheetConfigs()}>
+                      {loading ? 'Guardando...' : 'Guardar todo'}
+                    </ActionButton>
+                  </>
+                ) : (
+                  <ActionButton
+                    disabled={loading || !selectedCatalogId || sheetConfigs.length === 0}
+                    onClick={() => startEditAllSheetConfigs()}
+                  >
+                    Editar
+                  </ActionButton>
+                )}
+              </div>
             </div>
           </div>
 
@@ -171,7 +194,7 @@ export default function CatalogConfigModal({
                 </thead>
                 <tbody>
                   {sheetConfigs.map((sc) => {
-                    const isEditing = Boolean(editingSheetConfigIds[sc.id])
+                    const isEditing = Boolean(isEditingAllSheetConfigs)
                     const refs = getSheetConfigRefs(sc.id)
 
                     return (
@@ -286,48 +309,12 @@ export default function CatalogConfigModal({
                         <td style={{ padding: '10px 0', textAlign: 'right' }}>
                           {isEditing ? (
                             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                              <ActionButton disabled={loading} onClick={() => cancelEditSheetConfig(sc.id)}>
-                                Cancelar
-                              </ActionButton>
-                              <ActionButton
-                                variant="primary"
-                                disabled={loading}
-                                onClick={async () => {
-                                  const sheetNameText = refs.sheet_name?.value ?? ''
-                                  const codeText = refs.code_columns?.value ?? ''
-                                  const descText = refs.description_columns?.value ?? ''
-                                  const priceText = refs.price_columns?.value ?? ''
-                                  const brandText = refs.brand_columns?.value ?? ''
-
-                                  const codeCols = parseColumns(codeText)
-                                  const priceCols = parseColumns(priceText)
-                                  if (codeCols.length === 0 || priceCols.length === 0) return
-
-                                  await onUpdateSheetConfig({
-                                    id: sc.id,
-                                    sheet_name: sheetNameText,
-                                    code_columns: codeCols,
-                                    description_columns: parseColumns(descText),
-                                    price_columns: priceCols,
-                                    brand_columns: parseColumns(brandText),
-                                  })
-                                  cancelEditSheetConfig(sc.id)
-                                }}
-                              >
-                                Guardar
+                              <ActionButton variant="danger" disabled={loading || isEditingAllSheetConfigs} onClick={() => onDeleteSheetConfig(sc)}>
+                                Eliminar
                               </ActionButton>
                             </div>
                           ) : (
                             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                              <ActionButton
-                                disabled={loading}
-                                onClick={() => {
-                                  setShowAddConfigForm(false)
-                                  startEditSheetConfig(sc)
-                                }}
-                              >
-                                Editar
-                              </ActionButton>
                               <ActionButton variant="danger" disabled={loading} onClick={() => onDeleteSheetConfig(sc)}>
                                 Eliminar
                               </ActionButton>

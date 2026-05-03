@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  bulkUpdateSheetConfigs,
   createSheetConfig,
   bulkCreateCatalogs,
   deleteCatalog,
@@ -8,7 +9,6 @@ import {
   listCatalogs,
   listSheetConfigs,
   updateCatalog,
-  updateSheetConfig,
 } from '../api/catalogs'
 import { createSupplier, deleteSupplier, listSuppliers, updateSupplier } from '../api/suppliers'
 
@@ -41,7 +41,7 @@ export default function useCatalogsState({ enabled, setLocalError, setLoading })
   const [brandColumns, setBrandColumns] = useState('')
 
   const [showAddConfigForm, setShowAddConfigForm] = useState(false)
-  const [editingSheetConfigIds, setEditingSheetConfigIds] = useState({})
+  const [isEditingAllSheetConfigs, setIsEditingAllSheetConfigs] = useState(false)
   const sheetConfigInputRefs = useRef({})
   const initialLoadRef = useRef(false)
 
@@ -303,6 +303,7 @@ export default function useCatalogsState({ enabled, setLocalError, setLoading })
 
   async function openConfigModal(catalogId) {
     setSelectedCatalogId(String(catalogId))
+    setIsEditingAllSheetConfigs(false)
     
     try {
       const configs = await listSheetConfigs(catalogId)
@@ -312,19 +313,20 @@ export default function useCatalogsState({ enabled, setLocalError, setLoading })
     }
   }
 
-  function startEditSheetConfig(sc) {
-    setEditingSheetConfigIds((prev) => ({ ...prev, [sc.id]: true }))
-  }
-
-  function cancelEditSheetConfig(sheetConfigId) {
-    setEditingSheetConfigIds((prev) => ({ ...prev, [sheetConfigId]: false }))
-  }
-
   function getSheetConfigRefs(sheetConfigId) {
     if (!sheetConfigInputRefs.current[sheetConfigId]) {
       sheetConfigInputRefs.current[sheetConfigId] = {}
     }
     return sheetConfigInputRefs.current[sheetConfigId]
+  }
+
+  function startEditAllSheetConfigs() {
+    setShowAddConfigForm(false)
+    setIsEditingAllSheetConfigs(true)
+  }
+
+  function cancelEditAllSheetConfigs() {
+    setIsEditingAllSheetConfigs(false)
   }
 
   function parseColumns(value) {
@@ -360,18 +362,12 @@ export default function useCatalogsState({ enabled, setLocalError, setLoading })
     }
   }
 
-  async function onUpdateSheetConfig(sc) {
+  async function onDeleteSheetConfig(sc) {
     setLocalError('')
     setLoading(true)
-
     try {
-      await updateSheetConfig(selectedCatalogId, sc.id, {
-        sheet_name: sc.sheet_name,
-        code_columns: sc.code_columns,
-        description_columns: sc.description_columns,
-        price_columns: sc.price_columns,
-        brand_columns: sc.brand_columns,
-      })
+      if (!selectedCatalogId) throw new Error('Select a catalog first')
+      await deleteSheetConfig(selectedCatalogId, sc.id)
       const configs = await listSheetConfigs(selectedCatalogId)
       setSheetConfigs(configs)
     } catch (err) {
@@ -381,15 +377,45 @@ export default function useCatalogsState({ enabled, setLocalError, setLoading })
     }
   }
 
-  async function onDeleteSheetConfig(sc) {
+  async function onBulkSaveSheetConfigs() {
     setLocalError('')
     setLoading(true)
+
     try {
       if (!selectedCatalogId) throw new Error('Select a catalog first')
-      await deleteSheetConfig(selectedCatalogId, sc.id)
-      cancelEditSheetConfig(sc.id)
-      const configs = await listSheetConfigs(selectedCatalogId)
-      setSheetConfigs(configs)
+
+      const payload = (Array.isArray(sheetConfigs) ? sheetConfigs : []).map((sc) => {
+        const refs = getSheetConfigRefs(sc.id)
+        const sheetNameText = (refs.sheet_name?.value ?? String(sc.sheet_name ?? '')).toString()
+        const codeText = (refs.code_columns?.value ?? (sc.code_columns || []).join(', ')).toString()
+        const descText = (refs.description_columns?.value ?? (sc.description_columns || []).join(', ')).toString()
+        const priceText = (refs.price_columns?.value ?? (sc.price_columns || []).join(', ')).toString()
+        const brandText = (refs.brand_columns?.value ?? (sc.brand_columns || []).join(', ')).toString()
+
+        const codeCols = parseColumns(codeText)
+        const priceCols = parseColumns(priceText)
+
+        if (codeCols.length > 0 && priceCols.length === 0) {
+          throw new Error(`Hoja "${sheetNameText}": falta columna(s) de precio`)
+        }
+        if (priceCols.length > 0 && codeCols.length === 0) {
+          throw new Error(`Hoja "${sheetNameText}": falta columna(s) de código`)
+        }
+
+        return {
+          id: sc.id,
+          sheet_name: sheetNameText,
+          code_columns: codeCols,
+          description_columns: parseColumns(descText),
+          price_columns: priceCols,
+          brand_columns: parseColumns(brandText),
+        }
+      })
+
+      const res = await bulkUpdateSheetConfigs(selectedCatalogId, payload)
+      const newSheetConfigs = res.sheet_configs || []
+      setSheetConfigs(newSheetConfigs)
+      setIsEditingAllSheetConfigs(false)
     } catch (err) {
       setLocalError(err.message)
     } finally {
@@ -476,17 +502,17 @@ export default function useCatalogsState({ enabled, setLocalError, setLoading })
     setBrandColumns,
     showAddConfigForm,
     setShowAddConfigForm,
-    editingSheetConfigIds,
+    isEditingAllSheetConfigs,
     getSheetConfigRefs,
-    startEditSheetConfig,
-    cancelEditSheetConfig,
+    startEditAllSheetConfigs,
+    cancelEditAllSheetConfigs,
     onDeleteCatalog,
     onDownloadCatalog,
     onBulkCreateCatalogs,
     onUpdateCatalogSupplier,
     onCreateSheetConfig,
-    onUpdateSheetConfig,
     onDeleteSheetConfig,
+    onBulkSaveSheetConfigs,
     onCreateSupplier,
     onUpdateSupplier,
     onDeleteSupplier,
