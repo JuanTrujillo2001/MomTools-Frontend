@@ -1,15 +1,14 @@
 import ActionButton from './ActionButton'
 import Modal from './Modal'
+import { LabeledInput, LabeledSelect } from './FormFields'
 
 export default function AddCatalogModal({
   open,
   onClose,
   loading,
-  catalogTypes,
-  newCatalogName,
-  setNewCatalogName,
-  newCatalogTypeId,
-  setNewCatalogTypeId,
+  suppliers,
+  newSupplierId,
+  setNewSupplierId,
   setNewCatalogFile,
   onSubmit,
 }) {
@@ -17,32 +16,19 @@ export default function AddCatalogModal({
     <Modal title="Agregar catálogo" open={open} onClose={onClose} width="500px" maxWidth="90vw" height="auto" maxHeight="90vh">
       <form onSubmit={onSubmit}>
         <div style={{ display: 'grid', gap: 12 }}>
-          <label>
-            Nombre
-            <input
-              value={newCatalogName}
-              onChange={(e) => setNewCatalogName(e.target.value)}
-              required
-              style={{ width: '100%', padding: 10, marginTop: 6, borderRadius: 10, border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
-            />
-          </label>
-
-          <label>
-            Tipo
-            <select
-              value={newCatalogTypeId}
-              onChange={(e) => setNewCatalogTypeId(e.target.value)}
-              required
-              style={{ width: '100%', padding: 10, marginTop: 6, borderRadius: 10, border: '1px solid #cbd5e1' }}
-            >
-              <option value="">Selecciona un tipo</option>
-              {catalogTypes.map((ct) => (
-                <option key={ct.id} value={ct.id}>
-                  {ct.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <LabeledSelect
+            label="Proveedor"
+            value={newSupplierId}
+            onChange={(e) => setNewSupplierId(e.target.value)}
+            required
+          >
+            <option value="">Selecciona un proveedor</option>
+            {suppliers.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </LabeledSelect>
 
           <label>
             Archivo
@@ -50,7 +36,16 @@ export default function AddCatalogModal({
               type="file"
               onChange={(e) => setNewCatalogFile(e.target.files?.[0] || null)}
               required
-              style={{ width: '100%', padding: 10, marginTop: 6, borderRadius: 10, border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+              style={{
+                width: '100%',
+                padding: 10,
+                marginTop: 6,
+                borderRadius: 10,
+                border: '1px solid var(--border)',
+                background: 'var(--surface)',
+                color: 'var(--text)',
+                boxSizing: 'border-box',
+              }}
             />
           </label>
 
