@@ -212,6 +212,7 @@ export default function BulkAddCatalogsModal({ open, onClose, loading, suppliers
                   const processed = Number(uploadStatus?.processed || 0)
                   const isPolling = Boolean(bulkUploadId)
                   const isProcessing = uploadStatus?.status === 'processing' || uploadStatus?.status === 'pending'
+                  const disableRowActions = loading || (isPolling && isProcessing)
 
                   const statusText = result
                     ? (result.success ? 'Listo' : 'Error')
@@ -253,7 +254,7 @@ export default function BulkAddCatalogsModal({ open, onClose, loading, suppliers
                       <td style={{ padding: 10, textAlign: 'right' }}>
                         <ActionButton
                           variant="danger"
-                          disabled={loading}
+                          disabled={disableRowActions}
                           onClick={() => setRows((prev) => prev.filter((x) => x.id !== r.id))}
                         >
                           Quitar

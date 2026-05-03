@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import AddCatalogModal from '../components/AddCatalogModal'
+import { useState } from 'react'
 import BulkAddCatalogsModal from '../components/BulkAddCatalogsModal'
 import CatalogConfigModal from '../components/CatalogConfigModal'
 import CatalogsManageSection from '../components/CatalogsManageSection'
@@ -7,7 +6,6 @@ import EditCatalogSupplierModal from '../components/EditCatalogSupplierModal'
 import useCatalogsState from '../hooks/useCatalogsState'
 
 export default function CatalogsManagePage({ error }) {
-  const [isCatalogModalOpen, setIsCatalogModalOpen] = useState(false)
   const [isBulkCatalogModalOpen, setIsBulkCatalogModalOpen] = useState(false)
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false)
   const [isEditCatalogSupplierModalOpen, setIsEditCatalogSupplierModalOpen] = useState(false)
@@ -29,9 +27,6 @@ export default function CatalogsManagePage({ error }) {
     hasMore,
     totalCount,
     loadMoreCatalogs,
-    newSupplierId,
-    setNewSupplierId,
-    setNewCatalogFile,
     sheetName,
     setSheetName,
     codeColumns,
@@ -48,7 +43,6 @@ export default function CatalogsManagePage({ error }) {
     getSheetConfigRefs,
     startEditSheetConfig,
     cancelEditSheetConfig,
-    onCreateCatalog,
     onDeleteCatalog,
     onUpdateCatalogSupplier,
     onCreateSheetConfig,
@@ -59,11 +53,14 @@ export default function CatalogsManagePage({ error }) {
     openConfigModal,
     onDownloadCatalog,
     onBulkCreateCatalogs,
+    catalogSupplierIdFilter,
+    setCatalogSupplierIdFilter,
+    catalogFileQuery,
+    setCatalogFileQuery,
   } = useCatalogsState({
     enabled: true,
     setLocalError,
     setLoading,
-    onCatalogCreated: () => setIsCatalogModalOpen(false),
   })
 
   return (
@@ -72,12 +69,16 @@ export default function CatalogsManagePage({ error }) {
 
       <CatalogsManageSection
         catalogs={catalogs}
+        suppliers={suppliers}
         loading={loading}
         hasMore={hasMore}
         totalCount={totalCount}
         onLoadMore={loadMoreCatalogs}
-        onAddCatalogClick={() => setIsCatalogModalOpen(true)}
         onBulkAddCatalogsClick={() => setIsBulkCatalogModalOpen(true)}
+        supplierIdFilter={catalogSupplierIdFilter}
+        setSupplierIdFilter={setCatalogSupplierIdFilter}
+        fileQuery={catalogFileQuery}
+        setFileQuery={setCatalogFileQuery}
         onDownloadExcel={(catalog) => onDownloadCatalog(catalog)}
         onDownloadPdf={(catalog) => onDownloadCatalog(catalog, { format: 'pdf' })}
         onEditSupplier={(catalog) => {
@@ -91,17 +92,6 @@ export default function CatalogsManagePage({ error }) {
           setIsConfigModalOpen(true)
         }}
         onDeleteCatalog={onDeleteCatalog}
-      />
-
-      <AddCatalogModal
-        open={isCatalogModalOpen}
-        onClose={() => setIsCatalogModalOpen(false)}
-        loading={loading}
-        suppliers={suppliers}
-        newSupplierId={newSupplierId}
-        setNewSupplierId={setNewSupplierId}
-        setNewCatalogFile={setNewCatalogFile}
-        onSubmit={onCreateCatalog}
       />
 
       <BulkAddCatalogsModal

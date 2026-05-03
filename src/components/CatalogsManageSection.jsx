@@ -4,12 +4,16 @@ import ActionButton from './ActionButton'
 
 export default function CatalogsManageSection({
   catalogs,
+  suppliers,
   loading,
   hasMore,
   totalCount,
   onLoadMore,
-  onAddCatalogClick,
   onBulkAddCatalogsClick,
+  supplierIdFilter,
+  setSupplierIdFilter,
+  fileQuery,
+  setFileQuery,
   onConfigureCatalog,
   onEditSupplier,
   onDownloadExcel,
@@ -39,12 +43,46 @@ export default function CatalogsManageSection({
       <section style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 16 }}>
         <div style={{ margin: '0 0 12px', display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
           <h2 style={{fontSize: 18 }}>Lista de catálogos {totalCount > 0 ? `(${catalogs.length} de ${totalCount})` : ''}</h2>
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap' }}>
+            <select
+              disabled={loading}
+              value={supplierIdFilter}
+              onChange={(e) => setSupplierIdFilter?.(e.target.value)}
+              style={{
+                height: 34,
+                borderRadius: 10,
+                border: '1px solid var(--border)',
+                background: 'var(--surface)',
+                color: 'var(--text)',
+                padding: '0 10px',
+                minWidth: 190,
+              }}
+            >
+              <option value="">Todos los proveedores</option>
+              {(suppliers || []).map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+
+            <input
+              disabled={loading}
+              value={fileQuery}
+              onChange={(e) => setFileQuery?.(e.target.value)}
+              placeholder="Buscar por nombre de archivo..."
+              style={{
+                height: 34,
+                borderRadius: 10,
+                border: '1px solid var(--border)',
+                background: 'var(--surface)',
+                color: 'var(--text)',
+                padding: '0 12px',
+                minWidth: 260,
+              }}
+            />
             <ActionButton disabled={loading} onClick={onBulkAddCatalogsClick}>
               + Agregar masivo
-            </ActionButton>
-            <ActionButton variant="primary" disabled={loading} onClick={onAddCatalogClick}>
-              + Agregar catálogo
             </ActionButton>
           </div>
         </div>

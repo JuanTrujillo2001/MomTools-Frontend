@@ -1,27 +1,17 @@
 import { apiFetch, apiFetchRaw, API_BASE_URL } from './client'
 
-export async function listCatalogs({ page = 1, perPage = 20 } = {}) {
+export async function listCatalogs({ page = 1, perPage = 20, supplierId, q } = {}) {
   const params = new URLSearchParams({
     page: String(page),
     per_page: String(perPage),
   })
+  if (supplierId != null && String(supplierId).trim() !== '') params.set('supplier_id', String(supplierId))
+  if (q != null && String(q).trim() !== '') params.set('q', String(q))
   return apiFetch(`/catalogs?${params.toString()}`)
 }
 
 export async function getCatalog(id) {
   return apiFetch(`/catalogs/${id}`)
-}
-
-export async function createCatalog({ supplierId, catalogTypeId, file }) {
-  const form = new FormData()
-  form.append('supplier_id', String(supplierId))
-  if (file) form.append('file', file)
-
-  return apiFetch('/catalogs', {
-    method: 'POST',
-    body: form,
-    headers: {},
-  })
 }
 
 export async function deleteCatalog(catalogId) {
@@ -39,7 +29,7 @@ export async function bulkCreateCatalogs(items) {
     if (it?.file) form.append(`items[${idx}][file]`, it.file)
   })
 
-  return apiFetch('/catalogs/bulk_create', {
+  return apiFetch('/catalogs', {
     method: 'POST',
     body: form,
     headers: {},

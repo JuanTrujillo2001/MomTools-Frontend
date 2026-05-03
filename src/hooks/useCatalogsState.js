@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  createCatalog,
   createSheetConfig,
   bulkCreateCatalogs,
   deleteCatalog,
@@ -13,7 +12,7 @@ import {
 } from '../api/catalogs'
 import { createSupplier, deleteSupplier, listSuppliers, updateSupplier } from '../api/suppliers'
 
-export default function useCatalogsState({ enabled, setLocalError, setLoading, onCatalogCreated }) {
+export default function useCatalogsState({ enabled, setLocalError, setLoading }) {
   const [catalogs, setCatalogs] = useState([])
   const [suppliers, setSuppliers] = useState([])
   const [selectedCatalogId, setSelectedCatalogId] = useState('')
@@ -22,13 +21,14 @@ export default function useCatalogsState({ enabled, setLocalError, setLoading, o
   const [hasMore, setHasMore] = useState(true)
   const [totalCount, setTotalCount] = useState(0)
 
+  const [catalogSupplierIdFilter, setCatalogSupplierIdFilter] = useState('')
+  const [catalogFileQuery, setCatalogFileQuery] = useState('')
+  const [debouncedCatalogFileQuery, setDebouncedCatalogFileQuery] = useState('')
+
   const selectedCatalog = useMemo(
     () => catalogs.find((c) => String(c.id) === String(selectedCatalogId)) || null,
     [catalogs, selectedCatalogId]
   )
-
-  const [newCatalogFile, setNewCatalogFile] = useState(null)
-  const [newSupplierId, setNewSupplierId] = useState('')
 
   const [newSupplierName, setNewSupplierName] = useState('')
   const [newSupplierPhone, setNewSupplierPhone] = useState('')
@@ -53,7 +53,7 @@ export default function useCatalogsState({ enabled, setLocalError, setLoading, o
       try {
         const [catalogsData, suppliersList] = await Promise.all([
           listCatalogs({ page: 1, perPage: 20 }),
-          listSuppliers()
+          listSuppliers(),
         ])
 
         const catalogsList = catalogsData.catalogs || []
@@ -75,6 +75,42 @@ export default function useCatalogsState({ enabled, setLocalError, setLoading, o
 
     loadInitialData()
   }, [enabled])
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedCatalogFileQuery(catalogFileQuery)
+    }, 250)
+    return () => clearTimeout(t)
+  }, [catalogFileQuery])
+
+  useEffect(() => {
+    if (!enabled) return
+
+    const load = async () => {
+      try {
+        const catalogsData = await listCatalogs({
+          page: 1,
+          perPage: 20,
+          supplierId: catalogSupplierIdFilter,
+          q: debouncedCatalogFileQuery,
+        })
+
+        const catalogsList = catalogsData.catalogs || []
+        const pagination = catalogsData.pagination || {}
+
+        setCatalogs(catalogsList)
+        setCurrentPage(pagination.current_page || 1)
+        setHasMore(pagination.has_more || false)
+        setTotalCount(pagination.total_count || 0)
+
+        setSelectedCatalogId(catalogsList.length > 0 ? String(catalogsList[0].id) : '')
+      } catch (e) {
+        setLocalError(e.message)
+      }
+    }
+
+    load()
+  }, [enabled, catalogSupplierIdFilter, debouncedCatalogFileQuery])
 
   async function onBulkCreateCatalogs(rows) {
     setLocalError('')
@@ -189,7 +225,12 @@ export default function useCatalogsState({ enabled, setLocalError, setLoading, o
   }
 
   async function refreshCatalogs() {
-    const catalogsData = await listCatalogs({ page: 1, perPage: 20 })
+    const catalogsData = await listCatalogs({
+      page: 1,
+      perPage: 20,
+      supplierId: catalogSupplierIdFilter,
+      q: debouncedCatalogFileQuery,
+    })
     const catalogsList = catalogsData.catalogs || []
     const pagination = catalogsData.pagination || {}
     
@@ -207,7 +248,12 @@ export default function useCatalogsState({ enabled, setLocalError, setLoading, o
     
     try {
       const nextPage = currentPage + 1
-      const catalogsData = await listCatalogs({ page: nextPage, perPage: 20 })
+      const catalogsData = await listCatalogs({
+        page: nextPage,
+        perPage: 20,
+        supplierId: catalogSupplierIdFilter,
+        q: debouncedCatalogFileQuery,
+      })
       const newCatalogs = catalogsData.catalogs || []
       const pagination = catalogsData.pagination || {}
       
@@ -217,35 +263,6 @@ export default function useCatalogsState({ enabled, setLocalError, setLoading, o
       setTotalCount(pagination.total_count || 0)
     } catch (err) {
       setLocalError(err.message)
-    }
-  }
-
-  async function onCreateCatalog(e) {
-    e.preventDefault()
-    setLocalError('')
-    setLoading(true)
-
-    try {
-      if (!newSupplierId) throw new Error('Supplier is required')
-      if (!newCatalogFile) throw new Error('File is required')
-
-      const created = await createCatalog({
-        supplierId: newSupplierId,
-        file: newCatalogFile,
-      })
-
-      await refreshCatalogs()
-      setSelectedCatalogId(String(created.id))
-      setNewSupplierId('')
-      setNewCatalogFile(null)
-
-      if (typeof onCatalogCreated === 'function') {
-        onCatalogCreated(created)
-      }
-    } catch (err) {
-      setLocalError(err.message)
-    } finally {
-      setLoading(false)
     }
   }
 
@@ -447,9 +464,6 @@ export default function useCatalogsState({ enabled, setLocalError, setLoading, o
     setNewSupplierPhone,
     newSupplierEmail,
     setNewSupplierEmail,
-    newSupplierId,
-    setNewSupplierId,
-    setNewCatalogFile,
     sheetName,
     setSheetName,
     codeColumns,
@@ -466,7 +480,6 @@ export default function useCatalogsState({ enabled, setLocalError, setLoading, o
     getSheetConfigRefs,
     startEditSheetConfig,
     cancelEditSheetConfig,
-    onCreateCatalog,
     onDeleteCatalog,
     onDownloadCatalog,
     onBulkCreateCatalogs,
@@ -481,5 +494,9 @@ export default function useCatalogsState({ enabled, setLocalError, setLoading, o
     refreshCatalogs,
     refreshSuppliers,
     openConfigModal,
+    catalogSupplierIdFilter,
+    setCatalogSupplierIdFilter,
+    catalogFileQuery,
+    setCatalogFileQuery,
   }
 }
